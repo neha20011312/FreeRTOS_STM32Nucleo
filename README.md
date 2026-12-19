@@ -16,17 +16,16 @@
   - This is not same as busy wait.
   - The task goes into BLOCKED state and no longer needs CPU until it becomes ready again. The CPU can continue executing other tasks
   - vTaskDelay(pdMS_TO_TICKS(1000)); -> This means the currently running task should block for about 1000 ms.
-  - TaskDelay(1000); -> does not necessarily mean 1000 milliseconds. The argument is in RTOS ticks.
-  - pdMS_TO_TICKS(1000): converts milliseconds → FreeRTOS ticks.
+  - vTaskDelay(1000); -> does not necessarily mean 1000 milliseconds. The argument is in RTOS ticks. pdMS_TO_TICKS(1000): converts milliseconds → FreeRTOS ticks.
 - **vTaskDelayUntil:** Delay
   - This gives absolute delay
   - It calculate the delay period from last known wake up time rather than from where it is called.
 - **xTaskGetTickCount():** Returns the current value of FreeRTOS's master tick counter
 - **pcGetTaskName():** Returns the name of current running task
   - If NULL is passed, it will consider the calling task
-- **xQueueCreate:**
-- **xQueueSend:**
-- **xQueueRecieve:**
+- **xQueueCreate:** Create Queue
+- **xQueueSend:** Send to queue
+- **xQueueRecieve:** Receive from queue
 
 ## Programes
 ### 1. Create Tasks
@@ -49,4 +48,18 @@ None. Internal LED is connected to PA5 which is D13
 #### Learning
 - xTaskGetTickCount() - API that returns current tick value
 - xTaskGetTickCount() / configTICK_RATE_HZ -> converts raw ticks to seconds
+
+### 4. Counter Queue
+#### Learning
+- Declare queue handle as a global as even tasks talking to the queue need the same queue handle to refer to it. 
+- Always check API return values
+
+### 5. Counter Queue Full
+#### Learning 
+- Add delay and move producer task into blocking when queue is full. Printing queue over 1000 times per second is unwanted waste of CPU cycles. 
+
+### 6. Multiple Producer Queue
+#### Learning
+- Multiple producers can produce to same queue without needing a mutex.
+- In this particular program, the scheduler execution of tasks seems random as all of the tasks have same priority, change priority levels for further tests.
 
