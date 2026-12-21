@@ -26,40 +26,96 @@
 - **xQueueCreate:** Create Queue
 - **xQueueSend:** Send to queue
 - **xQueueRecieve:** Receive from queue
+- **xTaskNotifyGive**: To send notification
+- **ulTaskNotifyTake:** To get notified
+- **xTaskNotify:** To send a 32 bit value
+- **xTaskNotifyWait:** To recieve value
 
 ## Programes
+
 ### 1. Create Tasks
 
 **Wokwi Wiring** None
 
 #### Learnings
+
 - xCreateTask returns BaseType_t. Check return value to ensure task is successfully created. If return == pdPASS -> taks creation successful
 - If any task creation fails, the software should not preceed -> add a while(1)
 - If priorities of both tasks are same, then scheduler chooses one task from the ready list of priority.
 - Initially, the task that was inserted first into that ready list typically runs first.
 - By default it is preemptive scheduling, if if time slicing (configUSE_TIME_SLICING = 1) is enabled, equal-priority tasks will share CPU time round-robin.
-- Both tasks used Serial.println which could cause resource utilization issues. 
+- Both tasks used Serial.println which could cause resource utilization issues.
 
 ### 2. Create Tasks
+
 #### Wokwi Wiring
+
 None. Internal LED is connected to PA5 which is D13
 
 ### 3. HeartBeat Tasks
+
 #### Learning
+
 - xTaskGetTickCount() - API that returns current tick value
 - xTaskGetTickCount() / configTICK_RATE_HZ -> converts raw ticks to seconds
 
 ### 4. Counter Queue
+
 #### Learning
-- Declare queue handle as a global as even tasks talking to the queue need the same queue handle to refer to it. 
+
+- Declare queue handle as a global as even tasks talking to the queue need the same queue handle to refer to it.
 - Always check API return values
 
 ### 5. Counter Queue Full
-#### Learning 
-- Add delay and move producer task into blocking when queue is full. Printing queue over 1000 times per second is unwanted waste of CPU cycles. 
+
+#### Learning
+
+- Add delay and move producer task into blocking when queue is full. Printing queue over 1000 times per second is unwanted waste of CPU cycles.
 
 ### 6. Multiple Producer Queue
+
 #### Learning
+
 - Multiple producers can produce to same queue without needing a mutex.
 - In this particular program, the scheduler execution of tasks seems random as all of the tasks have same priority, change priority levels for further tests.
 
+### 9. Task Notifcation
+
+#### Learning
+
+- Pass task handle of the task you want to notify to.
+
+### 11. Task Notification Counter
+
+#### Test
+
+- Test with both parameters
+  - pdFALSE -> decurements counter of notifcation
+  - pdTRUE -> resets count to 0
+    in notification task API
+- Test for processing notifications one after the other before entering delay
+  - Sender priority > reveiver priority
+  - In this test, the receiver polls every 2 seconds when no notifications are available. It does not immediately wake when a notification arrives.
+  - Normally we'd prefer the receiver to block on the notification itself.
+- Test for blocking indefinitely instead of polling every 2 seconds when no notification is present.
+  - Remove 2000ms delay
+  - use portMAX_DELAY for indefinite blocking
+  - Notification count is always 1 as as soon as a notification arrives, it is processed and then as no notification is present, receiver enters into blocking until next notification arrives.
+
+### 12. Task Notification Send Value
+
+#### Learning
+
+- Task Notifcation along with notifying can also send a 32 bit value
+- API: xTaskNotify and xTaskNotifyWait
+- **eSetValueWithOverwrite:** It means the new value replaces the previous notification value, even if the previous notification is still pending
+- **eSetValueWithoutOverwrite:** Does not notify a task if the previous notification was anot addressed.
+  - allows a value to be written only when the receiver has no pending notification.
+  - ReceiverTask being delayed doesn't automatically cause the send to fail. Sending fails because an earlier notification is still pending.
+
+### 13. Task Notification Set Bits
+
+- **eSetBits:** Sets bits while notifying. It lets a notification represent multiple events.
+- Second parameter in the xTaskNotifyWait -> bit to be cleared
+- Don't use |= to set bits/alternate as combines bits with the existing value
+- Use & to check if bit is set
