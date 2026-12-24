@@ -115,7 +115,32 @@ None. Internal LED is connected to PA5 which is D13
 
 ### 13. Task Notification Set Bits
 
+#### Learning
+
 - **eSetBits:** Sets bits while notifying. It lets a notification represent multiple events.
 - Second parameter in the xTaskNotifyWait -> bit to be cleared
 - Don't use |= to set bits/alternate as combines bits with the existing value
 - Use & to check if bit is set
+
+### 14. Binary Semaphore
+
+#### Test
+
+- Add delay to the process task to simulate semaphore give failing
+
+### 15. Binary Semaphore with ISR
+
+#### Learning
+
+**Why we need to clear any pending semaphore requests?**
+Timeline of execution
+
+1. Button is pressed and ISR runs; semaphore given
+2. Semaphore taken, software enters 30ms debounce timer. Task is blocked.
+
+- First debounce edge - semaphore is given
+- All subsequent deboucne edges - semaphore give fails as previously given semaphore is not taken yet (available = 1)
+
+3. This pending semaphore is taken again by the task, and returns TRUE. It enters into the while loop and does nothing
+4. As it does not wait for another semaphore, attempting to take one fails and it returns FALSE, exiting the while loop.
+5. Button state is re-checked for its state and execution continues.
