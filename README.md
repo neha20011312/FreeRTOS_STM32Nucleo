@@ -30,6 +30,12 @@
 - **ulTaskNotifyTake:** To get notified
 - **xTaskNotify:** To send a 32 bit value
 - **xTaskNotifyWait:** To recieve value
+- **xSemaphoreTake:** To take semaphore
+- **xSemaphoreGive:** To give semaphore
+- **xSemaphoreGiveFromISR:** To give from ISR
+- **xSemaphoreCreateBinary:** To create binary semaphore
+- **xSemaphoreCreateCounting:** To create counting semaphore
+- **uxSemaphoreGetCount:** To get semaphore count
 
 ## Programes
 
@@ -144,3 +150,10 @@ Timeline of execution
 3. This pending semaphore is taken again by the task, and returns TRUE. It enters into the while loop and does nothing
 4. As it does not wait for another semaphore, attempting to take one fails and it returns FALSE, exiting the while loop.
 5. Button state is re-checked for its state and execution continues.
+
+### 16. Counting Semaphore
+
+#### Learning
+
+- use uxSemaphoreGetCount to get semaphore count.
+- ran into resource sharing issue for Serial printing. Process task became ready while sensor task was printing and preempted it.
