@@ -36,6 +36,7 @@
 - **xSemaphoreCreateBinary:** To create binary semaphore
 - **xSemaphoreCreateCounting:** To create counting semaphore
 - **uxSemaphoreGetCount:** To get semaphore count
+- **xSemaphoreCreateMutex: ** To create mutex
 
 ## Programes
 
@@ -157,3 +158,77 @@ Timeline of execution
 
 - use uxSemaphoreGetCount to get semaphore count.
 - ran into resource sharing issue for Serial printing. Process task became ready while sensor task was printing and preempted it.
+
+### 18. Mutex print
+
+#### Learning
+
+- Keep critical session short - there should be no delay before giving mutex, else there is a possibility that other task will be delayed
+
+#### Testing
+
+**To see resouce misuse**
+
+1.  **Remove mutex amd set equal priorities for both tasks**
+
+- We may still see a clean output because after printing is there a delay, at that time task A goes into blocking and Task b will be executed and vice versa
+
+2. **Remove delay**
+
+- You would observe partial/interleaved outputs
+
+### 19. Mutex Counter 1
+
+#### Learning
+
+- vTaskDelete(NULL) - to delete a task; pass NULL to delete itself(that task that calls this API); pass a task handle to delete another task
+- Why volatile is used
+  - It tells the compiler that the variable's value can change outside the current execution flow.
+  - Without volatile, the compiler may optimize repeated reads under assumptions that don't account for another task updating the variable.
+  - For polling, volatile is useful because one task writes the flag and another task reads it.
+- taskYIELD() - It is a FreeRTOS API that requests the scheduler to perform a context switch.
+  - If 2 tasks have same priority, and Task A is executing and called taskYIELD(), scheduler can select Task B as A gives up CPU and B has equal priority.
+- Delete task only after releasing mutex, else other tasks waiting for the mutex can never get it.
+- In resource protected version: even though we have taskYIELD() inside the protected section, the other task cannot modify sharedCounter without first acquiring the same mutex. That's why no increments should be lost.
+
+#### Testing
+
+**To see resource misuse**
+
+1. **No mutex and delay**
+
+- We may still see the output as 2000, it's possible that Counter1 completed all 1000 increments before Counter2 executed, or that their execution didn't overlap in a way that lost updates.
+- This does not mean the variable is protected
+
+2. **Delibratly creating a race condition**
+
+- Replace sharedCounter++ with
+  uint16_t temp = sharedCounter;
+  taskYIELD();
+  temp++;
+  sharedCounter = temp;
+- Output: 1000 and not 2000
+  - Initially: sharedCounter = 0
+  - Step 1: Counter1 executes
+    - uint16_t temp = sharedCounter;
+    - Counter1 reads: temp1 = 0
+    - Then: taskYIELD();
+  - The scheduler switches to Counter2.
+  - Step 2: Counter2 executes
+    - uint16_t temp = sharedCounter;
+    - Counter2 also reads: temp2 = 0
+    - Because Counter1 hasn't updated sharedCounter yet.
+    - Counter2 calls: taskYIELD();
+  - The scheduler switches back to Counter1.
+  - Step 3: Counter1 resumes
+    - temp++;
+    - sharedCounter = temp;
+    - So: temp1 = 1 and sharedCounter = 1
+  - Step 4: Counter2 resumes
+    - Counter2 still has: temp2 = 0
+    - It executes: temp++;
+    - sharedCounter = temp;
+    - So: temp2 = 1 and sharedCounter = 1
+- Both tasks incremented, but the shared counter increased only once. This is a lost update.
+- Seeing 1000 everytime is not garunteed, it depends on the scheduler
+- This is because increment is not at an atomic operation, it involves read increment and write.
