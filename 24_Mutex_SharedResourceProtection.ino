@@ -1,66 +1,61 @@
 /**********************************************************************************
  * Test with both USE_MUTEX 0 and 1
  * 0 should give garbled value
- * 1 shou;d give correct printing
+ * 1 should give correct printing
  **********************************************************************************/
 #include "FreeRTOS.h"
 #include "task.h"
 #include "semphr.h" 
 
-#define USE_MUTEX 0 // 0 = unprotected (expect garbling), 1 = mutex-protected
+#define USE_MUTEX 0
 
-SemaphoreHandle_t xPrintMutex;
+SemaphoreHandle_t PrintMutex;
 
-void vPrintTask(void *pvParameters)
+void PrintTask(void *param)
 {
-    // Both tasks run this same function. Each gets its own message through
-    // xTaskCreate's pvParameters (4th parameter, from Lesson 3).
-    const char *msg = (const char *)pvParameters;
-
-    for (;;)
+    const char *msg = (const char *)param;
+    while(1)
     {
-#if USE_MUTEX
-        // Blocks until the mutex is free, then this task becomes its owner.
-        // portMAX_DELAY = wait forever (fine for this demo; Q3 covers why you'd avoid it).
-        xSemaphoreTake(xPrintMutex, portMAX_DELAY);
-#endif
-        Serial.println(msg); // the shared resource
-#if USE_MUTEX
-                             // Releases it. Only the owner may do this. If a higher-priority task was
-        // waiting, it becomes Ready and preempts us right here.
-        xSemaphoreGive(xPrintMutex);
-
+      #if USE_MUTEX
+        xSemaphoreTake(PrintMutex, portMAX_DELAY);
+      #endif
+      Serial.println(msg); // the shared resource
+      #if USE_MUTEX
+        xSemaphoreGive(PrintMutex);
         // Without this delay, a task can give and immediately retake the mutex
         // within its own time slice, and the other task rarely gets a turn.
         vTaskDelay(pdMS_TO_TICKS(10));
-#endif
+      #endif
     }
 }
 
 void setup()
 {
     Serial.begin(115200);
+    BaseType_t StatusA, StatusB;
 
-    // Creates a mutex that starts AVAILABLE (a binary semaphore starts empty).
-    // Returns NULL if the heap can't hold it.
-    xPrintMutex = xSemaphoreCreateMutex();
-    if (xPrintMutex == NULL)
+    PrintMutex = xSemaphoreCreateMutex();
+    if (PrintMutex == NULL)
     {
-        while (1)
-        {
-        }
+      Serial.println("Mutex not created");
+      while (1) {}
     }
 
-    // Same priority (1) for both, like your Lesson 4 round-robin test.
-    xTaskCreate(vPrintTask, "PrintA", configMINIMAL_STACK_SIZE * 2,
+    // Same priority 1 for both
+    StatusA = xTaskCreate(PrintTask, "PrintA", configMINIMAL_STACK_SIZE,
                 (void *)"AAAAAAAAAA task A is printing a long line", 1, NULL);
-    xTaskCreate(vPrintTask, "PrintB", configMINIMAL_STACK_SIZE * 2,
+    StatusB = xTaskCreate(PrintTask, "PrintB", configMINIMAL_STACK_SIZE,
                 (void *)"BBBBBBBBBB task B is printing a long line", 1, NULL);
 
+  if((StatusA == pdFAIL) || (StatusB == pdFAIL))
+  {
+    Serial.println("Tasks not created");
+    while (1) {}
+  }
     vTaskStartScheduler();
 }
 
 void loop()
 {
-    delay(10);
+  //never reaches
 }

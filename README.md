@@ -36,7 +36,8 @@
 - **xSemaphoreCreateBinary:** To create binary semaphore
 - **xSemaphoreCreateCounting:** To create counting semaphore
 - **uxSemaphoreGetCount:** To get semaphore count
-- **xSemaphoreCreateMutex: ** To create mutex
+- **xSemaphoreCreateMutex:** To create mutex
+- **uxTaskPriorityGet:** To get priority of task
 
 ## Programes
 
@@ -232,3 +233,14 @@ Timeline of execution
 - Both tasks incremented, but the shared counter increased only once. This is a lost update.
 - Seeing 1000 everytime is not garunteed, it depends on the scheduler
 - This is because increment is not at an atomic operation, it involves read increment and write.
+
+### 22. Mutex Priority Inversion
+
+#### Learning
+
+- The high and medium tasks purpously have delays in the starting to let low the the mutex
+- low and medium purpously perform cpu heavy tasks
+- Low performs cpu heavy tasks while holding the mutex forcing the priority of it to be raised from 1 to 3 to avoid medium execution before high
+- uxTaskPriorityGet() - returns priotiy of the task
+  - pass NULL for current task
+  - pass respective task handle for other tasks
